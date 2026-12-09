@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>how much tho? Riel currency converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4eeff;
+    --lemon: #ffe94a;
+    --mint: #6cf0b8;
+    --pink: #ff5ca8;
+    --blue: #4d6bff;
+    --line: #151515;       /* borders + hard shadows */
+    --on-color: #151515;   /* text on the colored panels */
+    --card: #ffffff;
+    --text: #151515;
+    --muted: #5b5670;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17142b;
+      --line: #f4eeff;
+      --card: #231f3d;
+      --text: #f4eeff;
+      --muted: #a9a3c4;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--paper); color: var(--text);
+    font-family: var(--font); font-weight: 500;
+    background-image: radial-gradient(var(--line) 1px, transparent 1.5px);
+    background-size: 26px 26px; background-position: 0 0;
+    background-blend-mode: normal;
+  }
+  body::before { /* soften the dot grid */
+    content: ""; position: fixed; inset: 0; background: var(--paper); opacity: .93; z-index: -1;
+  }
+  main { max-width: 460px; margin: 0 auto; padding: 26px 16px 56px; }
+
+  header { margin-bottom: 22px; }
+  h1 {
+    margin: 0; font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: .95;
+    font-weight: 800; letter-spacing: -.04em; transform: rotate(-2deg); transform-origin: left;
+  }
+  h1 span {
+    display: inline-block; background: var(--pink); color: var(--on-color);
+    border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
+    padding: 0 .18em .06em; border-radius: 12px; transform: rotate(3deg); margin-left: .05em;
+  }
+  header p { margin: 14px 0 0; color: var(--muted); font-size: .95rem; max-width: 30ch; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+
+  /* ---------- the two panels ---------- */
+  .panel {
+    border: 3px solid var(--line); border-radius: 26px; box-shadow: 6px 6px 0 var(--line);
+    padding: 16px 16px 18px; color: var(--on-color);
+  }
+  .have { background: var(--lemon); }
+  .get  { background: var(--mint); }
+  .tag { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; }
+  .line { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+
+  .cur {
+    display: flex; align-items: center; gap: 8px; flex: none;
+    background: #fff; color: #151515; border: 3px solid #151515; border-radius: 999px;
+    padding: 5px 12px 5px 5px; font-weight: 800; font-size: 1.1rem;
+    box-shadow: 3px 3px 0 #151515; transition: transform .08s, box-shadow .08s;
+  }
+  .cur:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #151515; }
+  .cur svg { width: 14px; height: 14px; }
+  .flag {
+    width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none;
+    border: 2px solid #151515; background: #ddd;
+  }
+
+  .field {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px;
+    background: #fff; border: 3px solid #151515; border-radius: 18px; padding: 8px 14px;
+    box-shadow: 4px 4px 0 #151515; cursor: text;
+  }
+  .field svg { width: 22px; height: 22px; flex: none; color: #151515; }
+  .field:focus-within { outline: 4px solid var(--blue); outline-offset: 3px; }
+  .field.nudge { animation: nudge 1.4s ease-in-out infinite; }
+  @keyframes nudge {
+    0%, 100% { box-shadow: 4px 4px 0 #151515, 0 0 0 0 rgba(77, 107, 255, .8); }
+    50%      { box-shadow: 4px 4px 0 #151515, 0 0 0 10px rgba(77, 107, 255, 0); }
+  }
+  #amount {
+    flex: 1; min-width: 0; width: 100%; background: transparent; border: none; outline: none;
+    font: 800 2rem/1.1 var(--font); letter-spacing: -.03em; color: #151515; padding: 4px 0;
+  }
+  #amount::placeholder { color: rgba(21, 21, 21, .4); font-weight: 700; }
+  .unit { font-weight: 800; font-size: 1.1rem; color: #151515; flex: none; }
+  .callout {
+    display: inline-block; margin-top: 14px; background: #151515; color: #fff;
+    padding: 5px 14px; border-radius: 999px; font-weight: 700; font-size: .88rem;
+  }
+
+  .result-wrap { flex: 1; min-width: 0; text-align: right; }
+  #result { font-weight: 800; line-height: 1.05; letter-spacing: -.03em; font-size: 2.2rem; overflow-wrap: anywhere; }
+  #result.pop { animation: pop .28s ease-out; }
+  @keyframes pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  .copy {
+    margin-top: 12px; background: #151515; color: #fff; border: none; border-radius: 999px;
+    padding: 8px 16px; font-weight: 700; font-size: .9rem; width: 100%;
+  }
+  .copy:active { transform: scale(.98); }
+
+  /* ---------- swap ---------- */
+  .swap-row { display: flex; justify-content: center; height: 30px; align-items: center; position: relative; z-index: 2; }
+  #swap {
+    width: 62px; height: 62px; border-radius: 50%; background: var(--pink); color: #151515;
+    border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
+    display: grid; place-items: center; transition: transform .08s, box-shadow .08s;
+  }
+  #swap svg { width: 28px; height: 28px; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+  #swap.spin svg { transform: rotate(180deg); }
+  #swap:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--line); }
+
+  .rate {
+    display: inline-block; margin: 24px 0 0; padding: 7px 14px; background: var(--card);
+    border: 3px solid var(--line); border-radius: 999px; font-weight: 700; font-size: .95rem;
+    box-shadow: 3px 3px 0 var(--line);
+  }
+  .chips { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .chip {
+    background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 6px 14px;
+    font-weight: 800; box-shadow: 3px 3px 0 var(--line); transition: transform .08s, box-shadow .08s; color: var(--text);
+  }
+  .chip:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--line); }
+
+  /* ---------- rates ---------- */
+  h2 { font-size: 1.6rem; letter-spacing: -.03em; margin: 40px 0 4px; font-weight: 800; }
+  .hint { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile {
+    text-align: left; background: var(--card); color: var(--text); border: 3px solid var(--line); border-radius: 20px;
+    padding: 12px; box-shadow: 4px 4px 0 var(--line); display: block; transition: transform .08s, box-shadow .08s;
+  }
+  .tile:nth-child(3n+1) { transform: rotate(-1deg); }
+  .tile:nth-child(3n)   { transform: rotate(1deg); }
+  .tile:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--line); }
+  .tile .flag { width: 30px; height: 30px; border-color: var(--line); }
+  .tile .code { font-weight: 800; font-size: 1.1rem; margin-top: 8px; }
+  .tile .name { color: var(--muted); font-size: .78rem; line-height: 1.2; }
+  .tile .val { margin-top: 6px; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; }
+  .tile.off { opacity: .45; }
+
+  #status { margin-top: 28px; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); border: 2px solid var(--line); flex: none; }
+  .dot.bad { background: var(--pink); }
+  #retry { background: var(--card); border: 3px solid var(--line); border-radius: 12px; padding: 4px 12px; font-weight: 800; color: var(--text); box-shadow: 3px 3px 0 var(--line); }
+
+  /* ---------- bottom sheet ---------- */
+  #sheet { position: fixed; inset: 0; z-index: 10; display: none; }
+  #sheet.open { display: block; }
+  .backdrop { position: absolute; inset: 0; background: rgba(10, 8, 25, .6); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto;
+    background: var(--paper); border: 3px solid var(--line); border-bottom: none; border-radius: 28px 28px 0 0;
+    padding: 18px 16px 28px; max-height: 82vh; overflow: auto; animation: up .25s ease-out;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet h3 { margin: 0 0 14px; font-size: 1.4rem; letter-spacing: -.03em; font-weight: 800; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px; text-align: left; background: var(--card); color: var(--text);
+    border: 3px solid var(--line); border-radius: 18px; padding: 8px 10px; box-shadow: 3px 3px 0 var(--line);
+  }
+  .opt:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+  .opt .flag { border-color: var(--line); }
+  .opt b { display: block; font-size: 1rem; }
+  .opt small { color: var(--muted); font-size: .72rem; display: block; line-height: 1.15; }
+  .opt[aria-selected="true"] { background: var(--lemon); color: #151515; }
+  .opt[aria-selected="true"] small { color: #444; }
+  .opt:disabled { opacity: .4; cursor: not-allowed; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 90px); background: #151515; color: #fff;
+    padding: 10px 18px; border-radius: 999px; font-weight: 700; border: 3px solid var(--mint);
+    transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); z-index: 20;
+  }
+  #toast.show { transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>how much <span>tho?</span></h1>
+    <p>Live Riel rates from Cambodia's Ministry of Economy and Finance.</p>
+  </header>
+
+  <section class="panel have" aria-label="Amount you have">
+    <div class="tag">i have</div>
+    <div class="line">
+      <button class="cur" id="fromBtn" aria-label="Choose the currency you have"></button>
+    </div>
+    <div class="callout" id="callout">👇 Type your amount here</div>
+    <label class="field nudge" id="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+      <input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Type amount" value="1" aria-label="Amount you have">
+      <span class="unit" id="unit">USD</span>
+    </label>
+  </section>
+
+  <div class="swap-row">
+    <button id="swap" aria-label="Swap currencies">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/></svg>
+    </button>
+  </div>
+
+  <section class="panel get" aria-label="Amount you get">
+    <div class="tag">i get</div>
+    <div class="line">
+      <button class="cur" id="toBtn" aria-label="Choose the currency you want"></button>
+      <div class="result-wrap"><div id="result" aria-live="polite">...</div></div>
+    </div>
+    <button class="copy" id="copy">Copy result</button>
+  </section>
+
+  <div class="rate" id="rate">Loading rates...</div>
+  <div class="chips" id="chips"></div>
+
+  <h2>rates today</h2>
+  <p class="hint">Tap a currency to convert it to Riel.</p>
+  <div class="grid" id="grid"></div>
+
+  <div id="status"><span class="dot"></span><span id="statusText">Loading rates...</span></div>
+</main>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Choose currency">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet">
+    <h3 id="sheetTitle">pick a currency</h3>
+    <div class="opts" id="opts"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const API = "https://data.mef.gov.kh/api/v1/realtime-api/exchange-rate";
+
+const CURRENCIES = [
+  { code: "USD", name: "US Dollar",         cc: "us" },
+  { code: "KHR", name: "Cambodian Riel",    cc: "kh" },
+  { code: "EUR", name: "Euro",              cc: "eu" },
+  { code: "THB", name: "Thai Baht",         cc: "th" },
+  { code: "VND", name: "Vietnamese Dong",   cc: "vn" },
+  { code: "CNY", name: "Chinese Yuan",      cc: "cn" },
+  { code: "JPY", name: "Japanese Yen",      cc: "jp" },
+  { code: "GBP", name: "British Pound",     cc: "gb" },
+  { code: "SGD", name: "Singapore Dollar",  cc: "sg" },
+  { code: "AUD", name: "Australian Dollar", cc: "au" },
+  { code: "KRW", name: "South Korean Won",  cc: "kr" },
+  { code: "MYR", name: "Malaysian Ringgit", cc: "my" },
+];
+
+const rates = { KHR: 1 };   // KHR you get for 1 unit
+const state = { from: "USD", to: "KHR" };
+let rateDate = "";
+let picking = "from";
+
+const $ = (id) => document.getElementById(id);
+const info = (code) => CURRENCIES.find((c) => c.code === code);
+const flagUrl = (cc) => `https://flagcdn.com/w80/${cc}.png`;
+const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+function fmt(n) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: n >= 1 ? 2 : 0,
+    maximumFractionDigits: n >= 1 ? 2 : 6,
+  }).format(n);
+}
+
+async function loadRate(code) {
+  const res = await fetch(`${API}?currency_id=${code}`, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error("not found");
+  const d = (await res.json()).data;
+  if (!d) throw new Error("no data");
+  rates[code] = Number(d.average) / (d.unit || 1);
+  rateDate = d.valid_date || rateDate;
+}
+
+function curButton(btn, code) {
+  btn.innerHTML = `<img class="flag" src="${flagUrl(info(code).cc)}" alt=""><span>${code}</span>${CHEVRON}`;
+}
+
+function fitResult() {
+  const len = $("result").textContent.length;
+  $("result").style.fontSize = len > 22 ? "1.3rem" : len > 16 ? "1.6rem" : len > 11 ? "1.9rem" : "2.2rem";
+}
+
+function convert(animate) {
+  const { from, to } = state;
+  curButton($("fromBtn"), from);
+  curButton($("toBtn"), to);
+  $("unit").textContent = from;
+
+  if (rates[from] === undefined || rates[to] === undefined) {
+    $("result").textContent = "...";
+    return;
+  }
+  const one = rates[from] / rates[to];
+  $("rate").textContent = `1 ${from} = ${fmt(one)} ${to}`;
+
+  $("unit").textContent = from;
+  const raw = $("amount").value.trim();
+  const amount = parseFloat(raw.replace(/,/g, ""));
+  $("result").textContent = raw === "" ? "Type an amount" : isNaN(amount) || amount < 0 ? `0 ${to}` : `${fmt(amount * one)} ${to}`;
+  fitResult();
+
+  if (animate) {
+    $("result").classList.remove("pop");
+    void $("result").offsetWidth;
+    $("result").classList.add("pop");
+  }
+}
+
+function renderGrid() {
+  const grid = $("grid");
+  grid.innerHTML = "";
+  for (const c of CURRENCIES) {
+    if (c.code === "KHR") continue;
+    const v = rates[c.code];
+    const b = document.createElement("button");
+    b.className = "tile" + (v === undefined ? " off" : "");
+    b.disabled = v === undefined;
+    b.innerHTML = `
+      <img class="flag" src="${flagUrl(c.cc)}" alt="">
+      <div class="code">${c.code}</div>
+      <div class="name">${c.name}</div>
+      <div class="val">${v === undefined ? "n/a" : fmt(v) + " ៛"}</div>`;
+    b.onclick = () => {
+      state.from = c.code; state.to = "KHR";
+      convert(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    grid.appendChild(b);
+  }
+}
+
+function renderChips() {
+  const box = $("chips");
+  for (const n of [1, 10, 100, 1000, 10000]) {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = n.toLocaleString("en-US");
+    b.onclick = () => { stopNudge(); $("amount").value = n; convert(true); };
+    box.appendChild(b);
+  }
+}
+
+/* ---------- bottom sheet ---------- */
+function openSheet(which) {
+  picking = which;
+  $("sheetTitle").textContent = which === "from" ? "what do you have?" : "what do you want?";
+  const opts = $("opts");
+  opts.innerHTML = "";
+  for (const c of CURRENCIES) {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.setAttribute("aria-selected", state[which] === c.code);
+    b.disabled = rates[c.code] === undefined && Object.keys(rates).length > 1;
+    b.innerHTML = `<img class="flag" src="${flagUrl(c.cc)}" alt=""><span><b>${c.code}</b><small>${c.name}</small></span>`;
+    b.onclick = () => { state[picking] = c.code; closeSheet(); convert(true); };
+    opts.appendChild(b);
+  }
+  $("sheet").classList.add("open");
+  opts.querySelector("[aria-selected=true]")?.focus();
+}
+function closeSheet() { $("sheet").classList.remove("open"); }
+
+let toastTimer;
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1600);
+}
+
+async function copyResult() {
+  const text = $("result").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = text; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove();
+  }
+  toast("Copied " + text);
+}
+
+async function loadAll() {
+  $("statusText").textContent = "Loading rates...";
+  const codes = CURRENCIES.map((c) => c.code).filter((c) => c !== "KHR");
+  await Promise.allSettled(codes.map(loadRate));
+
+  renderGrid();
+  convert(true);
+
+  const ok = Object.keys(rates).length > 1;
+  document.querySelector(".dot").classList.toggle("bad", !ok);
+  if (ok) {
+    $("statusText").textContent = rateDate ? `Rates are valid for ${rateDate}.` : "Rates are loaded.";
+  } else {
+    $("rate").textContent = "No rates yet";
+    $("statusText").innerHTML = 'Cannot reach the rate server. Check your internet. <button id="retry">Try again</button>';
+    $("retry").onclick = loadAll;
+  }
+}
+
+function stopNudge() {
+  $("field").classList.remove("nudge");
+  $("callout").style.display = "none";
+}
+$("amount").addEventListener("focus", () => {
+  stopNudge();
+  setTimeout(() => $("amount").select(), 0);   // typing replaces the old number
+});
+$("amount").addEventListener("input", () => { stopNudge(); convert(false); });
+$("fromBtn").onclick = () => openSheet("from");
+$("toBtn").onclick = () => openSheet("to");
+$("backdrop").onclick = closeSheet;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+$("copy").onclick = copyResult;
+$("swap").onclick = () => {
+  [state.from, state.to] = [state.to, state.from];
+  $("swap").classList.toggle("spin");
+  convert(true);
+};
+
+renderChips();
+convert(false);
+loadAll();
+</script>
+</body>
+</html>
